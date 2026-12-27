@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>رفيق الحلقة — نسخة تجريبية</title>
+  <style>
+    :root {
+      --bg: #14110e;
+      --surface: #1d1814;
+      --surface-2: #26201b;
+      --border: #3a3129;
+      --text: #f3ece2;
+      --muted: #b6a999;
+      --accent: #c9a26b;
+      --marker: #a94442;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 92px;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    header h1 { margin: 0; font-size: 1.05rem; }
+    header small { display: block; color: var(--muted); font-size: 0.78rem; }
+    .btn {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 8px 12px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 0.85rem;
+    }
+    .btn.primary {
+      background: var(--accent);
+      color: #16120e;
+      border-color: var(--accent);
+      font-weight: 700;
+    }
+    main { max-width: 720px; margin: 0 auto; padding: 14px; }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .pct { font-size: 0.8rem; color: var(--muted); background: var(--surface-2); padding: 3px 8px; border-radius: 999px; }
+    .notice {
+      border-right: 3px solid var(--accent);
+      background: var(--surface-2);
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      margin-bottom: 12px;
+    }
+    .item {
+      border-top: 1px solid var(--border);
+      padding: 10px 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+    }
+    .item:first-of-type { border-top: none; }
+    .badge-red {
+      background: rgba(169, 68, 66, 0.22);
+      color: #f0a6a4;
+      border: 1px solid var(--marker);
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      white-space: nowrap;
+      display: inline-block;
+      margin-top: 4px;
+    }
+    .timer-box { text-align: center; padding: 10px 0; }
+    .timer-num { font-size: 2.4rem; font-weight: 700; letter-spacing: 2px; margin: 8px 0; }
+    .pdf-frame {
+      width: 100%;
+      height: 360px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: #0d0b09;
+      margin-top: 10px;
+    }
+    nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      z-index: 20;
+    }
+    nav button {
+      background: none;
+      border: none;
+      color: var(--muted);
+      padding: 12px 6px;
+      cursor: pointer;
+      font-size: 0.88rem;
+    }
+    nav button.active { color: var(--accent); font-weight: 700; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>رفيق الحلقة</h1>
+      <small id="lastSync">التاريخ التلقائي مفعّل</small>
+    </div>
+    <button class="btn" id="exportBtn">تصدير JSON</button>
+  </header>
+
+  <main>
+    <section id="tab-books">
+      <div class="notice" id="reviewNotice"></div>
+      <div id="booksList"></div>
+    </section>
+
+    <section id="tab-reader" class="hidden">
+      <div class="card">
+        <div class="row">
+          <strong id="readerTitle">الملخص في شرح كتاب التوحيد</strong>
+          <label class="btn">
+            إرفاق PDF
+            <input type="file" id="pdfInput" accept="application/pdf" hidden />
+          </label>
+        </div>
+        <small style="color:var(--muted);display:block;margin-top:6px;">
+          الكتب يضيفها الشيخ محلياً، وكل البيانات تُحفظ على الجهاز فقط.
+        </small>
+        <iframe id="pdfFrame" class="pdf-frame hidden"></iframe>
+      </div>
+    </section>
+
+    <section id="tab-timer" class="hidden">
+      <div class="card timer-box">
+        <div id="timerBookLabel" style="color:var(--accent);font-weight:700;"></div>
+        <div id="timerStopLabel" style="color:var(--muted);font-size:0.86rem;margin-top:4px;"></div>
+        <div class="timer-num" id="timerDisplay">25:00</div>
+        <div class="row" style="justify-content:center;">
+          <button class="btn primary" id="toggleTimer">بدء</button>
+          <button class="btn" id="resetTimer">إعادة</button>
+          <button class="btn" id="modeTimer">تنازلي / تصاعدي</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <nav>
+    <button class="active" data-tab="tab-books">الكتب والفهرس</button>
+    <button data-tab="tab-reader">قارئ PDF</button>
+    <button data-tab="tab-timer">مؤقت الكتاب</button>
+  </nav>
+
+  <script>
+    const STORAGE_KEY = "rafiq_alhalaqa_v1";
+    const defaultData = {
+      activeBookId: "tawheed",
+      lastSessionDate: new Date().toISOString().slice(0, 10),
+      books: [
+        {
+          id: "tawheed",
+          title: "الملخص في شرح كتاب التوحيد",
+          status: "غير مكتمل",
+          chapters: [
+            {
+              id: "ch-1",
+              title: "باب: من الإيمان بالله الصبر على أقدار الله",
+              pageRange: "ص 277–284",
+              completed: false,
+              items: [
+                { id: "i1", text: "قوله تعالى: ﴿وَمَن يُؤْمِن بِاللَّهِ يَهْدِ قَلْبَهُ﴾ (ص 277)", done: true, marked: false },
+                { id: "i2", text: "أثر علقمة في الصبر على المصيبة (ص 277)", done: true, marked: false },
+                { id: "i3", text: "حديث: «اثنتان في الناس هما بهم كفر...» (ص 279)", done: true, marked: false },
+                { id: "i4", text: "حديث: «ليس منا من ضرب الخدود...» (ص 280)", done: false, marked: true },
+                { id: "i5", text: "حديث أنس: «إن عظم الجزاء مع عظم البلاء» (ص 281)", done: false, marked: false }
+              ]
+            },
+            {
+              id: "ch-2",
+              title: "باب ما جاء في الرياء",
+              pageRange: "ص 285+",
+              completed: false,
+              items: [
+                { id: "i6", text: "قوله تعالى: ﴿قُلْ إِنَّمَا أَنَا بَشَرٌ مِّثْلُكُمْ﴾ (ص 285)", done: false, marked: false }
+              ]
+            }
+          ]
+        }
+      ]
+    };
+
+    let state = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null") || defaultData;
+    const save = () => localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+
+    function computeGapDays() {
+      const today = new Date();
+      const prev = new Date(state.lastSessionDate + "T00:00:00");
+      const diff = Math.floor((today - prev) / 86400000);
+      return diff > 0 ? diff : 0;
+    }
+
+    function renderBooks() {
+      const book = state.books.find(b => b.id === state.activeBookId) || state.books[0];
+      const completedChapters = book.chapters.filter(c => c.completed).length;
+      const gap = computeGapDays();
+
+      const reviewNotice = document.getElementById("reviewNotice");
+      if (completedChapters > 0 && completedChapters % 5 === 0) {
+        reviewNotice.textContent = "حان وقت المراجعة ثم الاختبار (أتممتم 5 أبواب).";
+      } else {
+        const rem = 5 - (completedChapters % 5);
+        reviewNotice.textContent = `الأبواب المكتملة: ${completedChapters} — يتبقى ${rem} أبواب للتذكير بالمراجعة والاختبار${gap ? ` | فارق آخر جلسة: ${gap} يوم` : ""}.`;
+      }
+
+      const container = document.getElementById("booksList");
+      container.innerHTML = "";
+
+      book.chapters.forEach((ch, cIdx) => {
+        const total = ch.items.length || 1;
+        const doneCount = ch.items.filter(i => i.done).length;
+        const pct = Math.round((doneCount / total) * 100);
+
+        const card = document.createElement("div");
+        card.className = "card";
+        card.innerHTML = `
+          <div class="row">
+            <div>
+              <strong>${ch.title}</strong>
+              <div style="color:var(--muted);font-size:0.8rem;">${ch.pageRange} — ${book.status}</div>
+            </div>
+            <span class="pct">${pct}%</span>
+          </div>
+          <div style="margin-top:10px;">
+            ${ch.items.map((it, iIdx) => `
+              <div class="item">
+                <div>
+                  <div>${it.text}</div>
+                  ${it.marked ? '<span class="badge-red">توقفنا هنا</span>' : ""}
+                </div>
+                <button class="btn" onclick="setMarker(${cIdx}, ${iIdx})">إشارة</button>
+              </div>
+            `).join("")}
+          </div>
+        `;
+        container.appendChild(card);
+      });
+
+      const markedItem = book.chapters.flatMap(c => c.items.map(i => ({ ...i, chTitle: c.title }))).find(i => i.marked);
+      document.getElementById("timerBookLabel").textContent = book.title;
+      document.getElementById("timerStopLabel").textContent = markedItem
+        ? `موضع التوقف: ${markedItem.chTitle} — ${markedItem.text}`
+        : "لم تُحدَّد إشارة توقف بعد";
+    }
+
+    window.setMarker = function(cIdx, iIdx) {
+      const book = state.books.find(b => b.id === state.activeBookId);
+      book.chapters.forEach(c => c.items.forEach(i => { i.marked = false; }));
+      const target = book.chapters[cIdx].items[iIdx];
+      target.marked = true;
+      target.done = true;
+      book.chapters[cIdx].completed = book.chapters[cIdx].items.every(i => i.done);
+      state.lastSessionDate = new Date().toISOString().slice(0, 10);
+      save();
+      renderBooks();
+    };
+
+    document.querySelectorAll("nav button").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("nav button").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        document.querySelectorAll("main section").forEach(s => s.classList.add("hidden"));
+        document.getElementById(btn.dataset.tab).classList.remove("hidden");
+      });
+    });
+
+    document.getElementById("pdfInput").addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const frame = document.getElementById("pdfFrame");
+      frame.src = URL.createObjectURL(file);
+      frame.classList.remove("hidden");
+    });
+
+    document.getElementById("exportBtn").addEventListener("click", () => {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "rafiq-alhalaqa-backup.json";
+      a.click();
+    });
+
+    let seconds = 25 * 60;
+    let countdown = true;
+    let interval = null;
+    const display = document.getElementById("timerDisplay");
+    const renderTimer = () => {
+      const m = String(Math.floor(seconds / 60)).padStart(2, "0");
+      const s = String(seconds % 60).padStart(2, "0");
+      display.textContent = `${m}:${s}`;
+    };
+
+    document.getElementById("toggleTimer").addEventListener("click", (e) => {
+      if (interval) {
+        clearInterval(interval);
+        interval = null;
+        e.target.textContent = "بدء";
+        return;
+      }
+      e.target.textContent = "إيقاف";
+      interval = setInterval(() => {
+        if (countdown) {
+          if (seconds > 0) seconds--;
+        } else {
+          seconds++;
+        }
+        renderTimer();
+      }, 1000);
+    });
+
+    document.getElementById("resetTimer").addEventListener("click", () => {
+      clearInterval(interval);
+      interval = null;
+      document.getElementById("toggleTimer").textContent = "بدء";
+      seconds = countdown ? 25 * 60 : 0;
+      renderTimer();
+    });
+
+    document.getElementById("modeTimer").addEventListener("click", () => {
+      countdown = !countdown;
+      seconds = countdown ? 25 * 60 : 0;
+      renderTimer();
+    });
+
+    renderBooks();
+    renderTimer();
+  </script>
+</body>
+</html>
